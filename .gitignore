@@ -1,0 +1,19 @@
+# clasp: the script id and the local login stay out of the repository
+.clasp.json
+.clasprc.json
+
+# Secrets and local settings
+.env
+*.local
+
+# Dependencies and editors
+node_modules/
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+
+# Working data for the demo: kept out of the repository
+*.xlsx
+*.xls
+*.csv
