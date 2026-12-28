@@ -175,3 +175,20 @@ test("the Apps Script test functions run", () => {
     assert.doesNotThrow(() => sim.context[name](), name);
   }
 });
+
+test("text typed by a candidate cannot carry HTML into the emails", () => {
+  const row = application({ experience: "3 ans" });
+  row[1] = `<a href="https://evil.test">Gagné</a>\n${"x".repeat(500)}`;
+  const sim = simulate([row]);
+  sim.run();
+  const [payload] = sim.sent;
+  assert.doesNotMatch(payload.name, /[<>\n]/);
+  assert.ok(payload.name.length <= 100);
+  assert.equal(payload.experience, "3 ans");
+});
+
+test("a numeric experience stays a number for Make", () => {
+  const sim = simulate([application({ experience: 3 })]);
+  sim.run();
+  assert.equal(sim.sent[0].experience, 3);
+});

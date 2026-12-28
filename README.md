@@ -54,6 +54,7 @@ Pour chaque candidature sans statut, ou restée `En attente d'envoi` :
 - **Pas d'exécution en double** : `LockService` empêche deux traitements simultanés, par exemple un clic sur le menu pendant le passage automatique.
 - **Réessais avec attente croissante** : si Make répond 429 ou 5xx, le script réessaie jusqu'à 3 fois (1 s, puis 2 s). Une autre erreur HTTP n'est pas réessayée dans la même exécution. Dans tous les cas, la candidature reste en attente et repart au passage suivant.
 - **Aucun secret dans le code** : l'URL du webhook Make est lue dans les propriétés du script (`MAKE_WEBHOOK_URL`).
+- **Textes des candidats nettoyés** : le formulaire est public et ses réponses partent dans des e-mails HTML. Les caractères `<` et `>` et les retours à la ligne sont retirés du nom, de la langue et de l'expérience, limités à 100 caractères.
 - **Colonnes trouvées par leur en-tête**, et non par leur position : on peut réorganiser la feuille sans casser le script.
 - **Écriture ligne par ligne** : chaque statut est enregistré avant l'envoi suivant. C'est plus lent qu'une écriture groupée, mais une exécution interrompue ne renvoie pas tout. Un e-mail en double reste possible si le script est coupé entre un envoi et l'écriture de son statut, ou si la réponse de Make se perd.
 - **Limite de 6 minutes d'Apps Script** : le script s'arrête de lui-même à 4 min 30 et reprend au passage suivant.
@@ -79,7 +80,7 @@ Les colonnes `Statut` et `Traité le` de l'onglet `Candidatures` doivent être c
 | `Config.js` | Noms des onglets et des colonnes, réglages (réessais, verrou) |
 | `Main.js` | Menu, traitement des candidatures, métriques, déclencheur horaire |
 | `Sheets.js` | Lecture des onglets, qualification, écriture des métriques |
-| `Validate.js` | Vérification des candidatures, détection des doublons, masquage des e-mails |
+| `Validate.js` | Vérification des candidatures, détection des doublons, masquage des e-mails, nettoyage des textes |
 | `Make.js` | Envoi au webhook Make avec réessais |
 | `Tests.js` | Fonctions de test à lancer depuis l'éditeur Apps Script |
 | `tests/simulation.test.js` | Tests locaux avec un faux Google Sheet et un faux Make |
@@ -114,6 +115,7 @@ node --test
 | « 3 ans » était classé `À examiner` | La valeur est lue comme 3, et une valeur illisible est signalée au Journal |
 | Les statuts étaient écrits à la fin : une coupure pouvait renvoyer tous les e-mails | Chaque statut est écrit juste après son envoi, et le script s'arrête avant la limite de 6 minutes |
 | Quatre fonctions de test ne correspondaient plus au code | Elles sont réparées, et des tests locaux couvrent ces cas |
+| Un candidat pouvait glisser du HTML, comme un faux lien, dans un e-mail envoyé par le recruteur | Les textes saisis sont nettoyés avant l'envoi à Make |
 
 **Pour mettre à jour une installation existante** : remplacez les fichiers du script, puis videz le statut des lignes `Envoi Make échoué…` ou `Envoi Make refusé…` que vous voulez renvoyer.
 

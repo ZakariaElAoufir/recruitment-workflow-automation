@@ -45,3 +45,11 @@ function maskEmail(email){
   }
   return `${firstLetter}***@${domain}`;
 }
+
+/**
+ * The form is public and Make puts these values in HTML emails sent from the recruiter's account:
+ * without this, a "name" could carry a link or a fake message to any address.
+ */
+function cleanText(value){
+  return typeof value === "string" ? value.replace(/[<>\r\n]/g, " ").trim().slice(0, 100) : value;
+}

@@ -85,7 +85,8 @@ function processCandidate(candidate, index, candidates, positions, webhookUrl){
     return {status: "Doublon", isError: false};
   }
   const decision = qualifyCandidate(candidate, position);
-  const {id, name, email, language, experience} = candidate;
+  const {id, email} = candidate;
+  const [name, language, experience] = [candidate.name, candidate.language, candidate.experience].map(cleanText);
   try{
     sendToMake({id, name, email, position: candidate.position, language, decision, recruiter: position.recruiter, experience}, webhookUrl);
   }catch(error){
