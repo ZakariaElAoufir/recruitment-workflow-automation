@@ -31,10 +31,27 @@ function qualifyCandidate(candidate, position){
   if(position.status.toLowerCase().trim() === "fermé"){
     return "Poste fermé";
   }
-  if(candidate.experience >= position.minExperience){
+  if(!position.minExperience){
+    return "Qualifié";
+  }
+  const experience = parseExperience(candidate.experience);
+  const minExperience = parseExperience(position.minExperience);
+  if(experience !== null && minExperience !== null && experience >= minExperience){
     return "Qualifié";
   }
   return "À examiner";
+}
+
+/**
+ * Years of experience as a number: 3, "3", "3 ans", "2,5 années"
+ * Anything else ("6 mois", "beaucoup", empty) returns null: a person must read it
+ */
+function parseExperience(value){
+  if(typeof value === "number"){
+    return value;
+  }
+  const match = String(value ?? "").trim().match(/^(\d+(?:[.,]\d+)?)\s*(?:ans?|années?|years?)?$/i);
+  return match ? Number(match[1].replace(",", ".")) : null;
 }
 
 /**
@@ -61,11 +78,11 @@ function toCandidate(row, columns, index){
   return {
       id, 
       name: row[columns.name], 
-      email: row[columns.email], 
-      position: row[columns.position], 
+      email: String(row[columns.email]).trim(), 
+      position: String(row[columns.position]).trim(), 
       language: row[columns.language], 
       experience: row[columns.experience], 
-      status: row[columns.status] };
+      status: String(row[columns.status]).trim() };
 }
 
 function writeRunMetrics(stats, startedAt){
@@ -75,12 +92,3 @@ function writeRunMetrics(stats, startedAt){
   const executionSheet = getSheet(SHEET_RUNS);
   executionSheet.appendRow(row);
 }
-
-
-
-
-
-
-
-
-

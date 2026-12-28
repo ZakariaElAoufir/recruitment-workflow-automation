@@ -16,9 +16,14 @@ function validateApplication(candidate, positions){
 }
 
 
+/**
+ * An earlier row with the same email and position makes this one a duplicate,
+ * except the "Envoi Make ..." rows: the previous version gave up on them, so nobody was answered
+ */
 function isDuplicate(candidate, index, candidates){
   return candidates.some((element , currentIndex) => (
           (currentIndex < index) && 
+          !element.status?.startsWith("Envoi Make") &&
           (element.email.toLowerCase().trim() === candidate.email.toLowerCase().trim()) && 
           (element.position.toLowerCase().trim() === candidate.position.toLowerCase().trim())
   ));

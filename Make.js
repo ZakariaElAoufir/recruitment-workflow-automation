@@ -1,4 +1,12 @@
-function sendToMake(candidate, apiUrl = PropertiesService.getScriptProperties().getProperty("MAKE_WEBHOOK_URL")){
+function getWebhookUrl(){
+  const url = PropertiesService.getScriptProperties().getProperty("MAKE_WEBHOOK_URL");
+  if(!url){
+    throw new Error("MAKE_WEBHOOK_URL manquante : ajoutez-la dans Paramètres du projet > Propriétés du script");
+  }
+  return url;
+}
+
+function sendToMake(candidate, apiUrl = getWebhookUrl()){
   for(let i = 0; i < MAX_ATTEMPTS; i++){
       const response = UrlFetchApp.fetch(apiUrl, {
       method: "post",

@@ -8,9 +8,9 @@ function testMask(){
  * Function that test the readApplications
  */
 function testReading() {
-  const applications = readApplications();
-  console.log(`Number of applications: ${applications.length}`);
-  console.log(`First: ${applications[0]}`);
+  const {rows} = readApplications();
+  console.log(`Number of applications: ${rows.length}`);
+  console.log(`First: ${rows[0]}`);
 }
 
 function sendTestToMake() {
@@ -31,7 +31,7 @@ function testColumns(){
   const data = getSheet(SHEET_APPLICATIONS).getDataRange().getValues();
   const headers = data[0];
   console.log(headers);
-  console.log(getColumns(headers));
+  console.log(getColumns(headers, APPLICATION_HEADERS));
 }
 
 /**
@@ -47,22 +47,21 @@ function testPositions(){
  */
 function testValidation(){
   const openPositions = readPositions();
-  readApplications().forEach(application => {
-    const [id] = application;
+  const {columns, rows} = readApplications();
+  rows.forEach((row, index) => {
+    const candidate = toCandidate(row, columns, index);
     try{
-      validateApplication(application, openPositions);
-      console.log(`${id} : OK`);
+      validateApplication(candidate, openPositions);
+      console.log(`${candidate.id} : OK`);
     }catch(error){
-      console.log(`${id} : ${error.message}`)
+      console.log(`${candidate.id} : ${error.message}`)
     }
   })
 }
 
 
 function testCandidates(){
-  const data = getSheet(SHEET_APPLICATIONS).getDataRange().getValues();
-  const columns = getColumns(data[0]);
-  const rows = data.slice(1);
+  const {columns, rows} = readApplications();
   rows.forEach((row,index) => {
     console.log(toCandidate(row, columns, index));
   })

@@ -24,4 +24,10 @@ const MAX_ATTEMPTS = 3;
 const BASE_DELAY_MS = 1000;
 
 const LOCK_TIMEOUT_MS = 5000;
-const SHEET_RUNS = "Exécutions"
+const SHEET_RUNS = "Exécutions";
+
+// Apps Script kills a run after 6 minutes: stop before, the next run takes the rest.
+const MAX_RUN_MS = 4.5 * 60 * 1000;
+
+// Decided but not delivered to Make yet: picked up again by the next run.
+const STATUS_PENDING = "En attente d'envoi";

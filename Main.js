@@ -13,8 +13,9 @@ function verifierLiaison() {
 
 
 /**
- * Function that will process each application and right if its valid or not with date
- * send the error to the "Journal" sheet for error logs
+ * Processes every application without a status, or still waiting to be sent to Make.
+ * Each status is saved right after its send, so an interrupted run does not send everything again.
+ * Errors go to the "Journal" sheet.
  */
 function processApplications(){
   const lock = LockService.getScriptLock();
@@ -25,58 +26,41 @@ function processApplications(){
   }
   try{
     const startedAt = Date.now();
-    // get all the position in object.
+    // Checked first: a missing setting must not mark the applications as failed.
+    const webhookUrl = getWebhookUrl();
     const positions = readPositions();
-    // get column positions (from headers) and data rows.
     const {columns, rows} = readApplications();
-    const candidates = rows.map((row, index)=>toCandidate(row, columns, index));
-    const now = new Date();
-    // start from the applications and map each one of them
-    const outcomes = candidates.map((candidate, index) => ({index, candidate}))// collect each application and its position
-                                // get only the application that has no Status
-                                .filter(({candidate}) => !candidate.status?.toString().trim())
-                                .map(({candidate, index}) =>{
-                                  const { id, name, email, position, language } = candidate;
-                                  try{
-                                    const validPosition = validateApplication(candidate, positions);
-                                    let decision;
-                                    if(isDuplicate(candidate, index, candidates)){
-                                      decision = "Doublon";
-                                    }else{
-                                      decision = qualifyCandidate(candidate, validPosition);
-                                    }
-                                    if(["Qualifié", "À examiner","Poste fermé"].includes(decision)){
-                                      sendToMake({id, name,email,position,language, decision, recruiter: validPosition.recruiter, experience: candidate.experience});
-                                    }
-                                    return {index,id, status:decision, isError: false};
-                                  }catch(error){
-                                    return {index, id, status:error.message, isError: true};
-                                  }
-                                });
+    const candidates = rows.map((row, index) => toCandidate(row, columns, index));
+    const applicationsSheet = getSheet(SHEET_APPLICATIONS);
+    const logSheet = getSheet(SHEET_LOG);
+    const outcomes = [];
+
+    for(const [index, candidate] of candidates.entries()){
+      const previousStatus = candidate.status;
+      if(previousStatus && previousStatus !== STATUS_PENDING){
+        continue;
+      }
+      if(Date.now() - startedAt > MAX_RUN_MS){
+        console.log("Time limit reached, the next run will continue");
+        break;
+      }
+      const outcome = processCandidate(candidate, index, candidates, positions, webhookUrl);
+      const now = new Date();
+      // Row 2 skips the header; +1 because Sheets columns start at 1, not 0.
+      // Width 2 works because Status and ProcessedAt are side by side.
+      applicationsSheet.getRange(index + 2, columns.status + 1, 1, 2).setValues([[outcome.status, now]]);
+      // A waiting application is retried every hour: report it only the first time.
+      if(outcome.logMessage && previousStatus !== STATUS_PENDING){
+        logSheet.appendRow([now, candidate.id, outcome.logMessage]);
+      }
+      SpreadsheetApp.flush();
+      outcomes.push(outcome);
+    }
 
     if(outcomes.length === 0){
       console.log("Nothing to process");
       return;
     }
-    // Start from the current Status and ProcessedAt values of every row,
-    // so rows we did not touch keep their old values when we write back.
-    const statusRows = rows.map(row => [row[columns.status],row[columns.processedAt]]);
-    // Replace only the rows we just processed with their new status and timestamp.
-    outcomes.forEach(outcome => {
-      statusRows[outcome.index] = [outcome.status, now]
-    });
-    // Write both columns back in a single call (much faster than one call per row).
-    // Row 2 skips the header; +1 because Sheets columns start at 1, not 0.
-    // Width 2 works because Status and ProcessedAt are side by side.
-    const applicationsSheet = getSheet(SHEET_APPLICATIONS);
-    applicationsSheet.getRange(2, columns.status + 1, statusRows.length, 2).setValues(statusRows);
-    
-    const logRows = outcomes.filter(outcome => outcome.isError ).map( outcome => [now, outcome.id, outcome.status] );
-    if (logRows.length > 0) {
-      const logSheet = getSheet(SHEET_LOG);
-      logSheet.getRange(logSheet.getLastRow() + 1, 1, logRows.length, 3).setValues(logRows);
-    }
-
     // for metrics
     writeRunMetrics(countOutcomes(outcomes), startedAt);
 
@@ -84,6 +68,31 @@ function processApplications(){
     SpreadsheetApp.flush();
     lock.releaseLock();
   }
+}
+
+/**
+ * Decides for one application and sends it to Make when the candidate must get an answer.
+ * logMessage is what goes to the Journal, if anything.
+ */
+function processCandidate(candidate, index, candidates, positions, webhookUrl){
+  let position;
+  try{
+    position = validateApplication(candidate, positions);
+  }catch(error){
+    return {status: error.message, isError: true, logMessage: error.message};
+  }
+  if(isDuplicate(candidate, index, candidates)){
+    return {status: "Doublon", isError: false};
+  }
+  const decision = qualifyCandidate(candidate, position);
+  const {id, name, email, language, experience} = candidate;
+  try{
+    sendToMake({id, name, email, position: candidate.position, language, decision, recruiter: position.recruiter, experience}, webhookUrl);
+  }catch(error){
+    return {status: STATUS_PENDING, isError: true, logMessage: error.message};
+  }
+  const unreadable = decision === "À examiner" && parseExperience(experience) === null;
+  return {status: decision, isError: false, logMessage: unreadable ? `Expérience illisible (${experience})` : undefined};
 }
 
 function countOutcomes(outcomes){
@@ -104,11 +113,3 @@ function installTrigger(){
     ScriptApp.newTrigger("processApplications").timeBased().everyHours(1).create();
   }
 }
-
-
-
-
-
-
-
-

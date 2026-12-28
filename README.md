@@ -30,30 +30,34 @@ Un *Custom webhook* reçoit la candidature, puis un routeur l'envoie vers cinq b
 
 ## Ce que fait le script
 
-Pour chaque candidature qui n'a pas encore de statut :
+Pour chaque candidature sans statut, ou restée `En attente d'envoi` :
 
 1. **Vérification** : l'e-mail doit être rempli et contenir un `@`, et le poste doit exister dans l'onglet `Postes` (sans tenir compte des majuscules ni des espaces). Une candidature refusée reçoit son motif comme statut (`Email manquant`, `Email invalide`, `Poste inconnu`) et part au Journal. L'adresse fautive y est masquée (`j***@domaine` ou `j***`) pour ne pas recopier de donnée personnelle.
-2. **Doublons** : une candidature est un doublon si une ligne plus haute porte le même e-mail et le même poste, sans tenir compte des majuscules ni des espaces. La première reste traitée normalement.
+2. **Doublons** : une candidature est un doublon si une ligne plus haute porte le même e-mail et le même poste, sans tenir compte des majuscules ni des espaces. La première reste traitée normalement. Une ligne `Envoi Make…`, laissée par l'ancienne version du script, ne compte pas : personne n'avait reçu de réponse.
 3. **Qualification** :
 
    | Statut | Condition |
    |---|---|
    | `Poste fermé` | le poste a le statut « Fermé » |
    | `Qualifié` | l'expérience du candidat atteint le minimum du poste |
-   | `À examiner` | l'expérience est en dessous du minimum |
+   | `À examiner` | l'expérience est en dessous du minimum, ou illisible |
    | `Doublon` | la même personne a déjà postulé au même poste |
 
+   `3`, `3 ans` et `2,5 années` sont compris. Une autre valeur (`6 mois`, `beaucoup`, case vide) passe `À examiner` et est signalée au Journal, sauf si le poste ne demande aucun minimum.
+
 4. **Envoi à Make** pour les statuts `Qualifié`, `À examiner` et `Poste fermé`, avec l'identifiant, le nom, l'e-mail, le poste, la langue, la décision, l'expérience et le recruteur du poste.
-5. **Écriture** du statut et de la date de traitement dans la feuille, en une seule opération.
-6. **Journal** des candidatures en erreur, et une ligne de **métriques** dans `Exécutions` : durée, nombre de candidatures traitées, qualifiées, à examiner, sur poste fermé, en doublon, en erreur.
+5. **Écriture** du statut et de la date de traitement, juste après chaque envoi. Si l'envoi échoue, la candidature passe `En attente d'envoi` et repart au passage suivant ; l'échec n'est signalé au Journal que la première fois.
+6. **Journal** des candidatures en erreur, puis une ligne de **métriques** dans `Exécutions` : durée, nombre de candidatures traitées, qualifiées, à examiner, sur poste fermé, en doublon, en erreur. Une candidature en attente compte comme une erreur à chaque passage qui échoue.
 
 ## Points techniques
 
 - **Pas d'exécution en double** : `LockService` empêche deux traitements simultanés, par exemple un clic sur le menu pendant le passage automatique.
-- **Réessais avec attente croissante** : si Make répond 429 ou 5xx, le script réessaie jusqu'à 3 fois (1 s, puis 2 s). Une autre erreur HTTP est consignée tout de suite au Journal.
+- **Réessais avec attente croissante** : si Make répond 429 ou 5xx, le script réessaie jusqu'à 3 fois (1 s, puis 2 s). Une autre erreur HTTP n'est pas réessayée dans la même exécution. Dans tous les cas, la candidature reste en attente et repart au passage suivant.
 - **Aucun secret dans le code** : l'URL du webhook Make est lue dans les propriétés du script (`MAKE_WEBHOOK_URL`).
 - **Colonnes trouvées par leur en-tête**, et non par leur position : on peut réorganiser la feuille sans casser le script.
-- **Écriture groupée** : statuts et dates sont écrits en un seul appel, bien plus rapide qu'une écriture par ligne.
+- **Écriture ligne par ligne** : chaque statut est enregistré avant l'envoi suivant. C'est plus lent qu'une écriture groupée, mais une exécution interrompue ne renvoie pas tout. Un e-mail en double reste possible si le script est coupé entre un envoi et l'écriture de son statut, ou si la réponse de Make se perd.
+- **Limite de 6 minutes d'Apps Script** : le script s'arrête de lui-même à 4 min 30 et reprend au passage suivant.
+- **Réglage manquant** : sans `MAKE_WEBHOOK_URL`, le script s'arrête avec un message clair et ne modifie aucune candidature.
 - **Déclenchement** : un menu « Automatisation » dans la feuille, et un déclencheur horaire installé par `installTrigger()`.
 
 ## Structure du Google Sheet
@@ -78,6 +82,16 @@ Les colonnes `Statut` et `Traité le` de l'onglet `Candidatures` doivent être c
 | `Validate.js` | Vérification des candidatures, détection des doublons, masquage des e-mails |
 | `Make.js` | Envoi au webhook Make avec réessais |
 | `Tests.js` | Fonctions de test à lancer depuis l'éditeur Apps Script |
+| `tests/simulation.test.js` | Tests locaux avec un faux Google Sheet et un faux Make |
+| `.claspignore` | Empêche `clasp push` d'envoyer les tests locaux à Google |
+
+## Tests locaux
+
+Avec Node.js 20 ou plus, sans rien installer ni toucher à un compte Google ou Make :
+
+```
+node --test
+```
 
 ## Installation
 

@@ -1,0 +1,5 @@
+# clasp: only the Apps Script files go to Google
+**/**
+!*.js
+!appsscript.json
+tests/**
