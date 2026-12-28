@@ -102,6 +102,21 @@ node --test
 5. **Make** : un scénario *Custom webhook*, puis un routeur à cinq branches filtrées sur la langue (`language`), la décision (`decision`) et le recruteur, chacune reliée à Gmail.
 6. **Zapier** : un Zap *New Spreadsheet Row* sur l'onglet `Journal`, relié à Gmail, pour être alerté de chaque erreur.
 
+## Évolutions
+
+### Décembre 2026 : fiabilité des envois
+
+| Problème de la première version | Correction |
+|---|---|
+| Si Make était en panne, l'erreur devenait le statut et la candidature n'était jamais renvoyée | Elle reste `En attente d'envoi` et repart au passage suivant |
+| Un candidat qui postulait de nouveau après cette panne était classé `Doublon`, sans réponse | La première candidature est renvoyée, et les anciens envois ratés ne comptent plus comme doublons |
+| Sans `MAKE_WEBHOOK_URL`, les candidatures passaient en erreur | Le script s'arrête avant de modifier la feuille |
+| « 3 ans » était classé `À examiner` | La valeur est lue comme 3, et une valeur illisible est signalée au Journal |
+| Les statuts étaient écrits à la fin : une coupure pouvait renvoyer tous les e-mails | Chaque statut est écrit juste après son envoi, et le script s'arrête avant la limite de 6 minutes |
+| Quatre fonctions de test ne correspondaient plus au code | Elles sont réparées, et des tests locaux couvrent ces cas |
+
+**Pour mettre à jour une installation existante** : remplacez les fichiers du script, puis videz le statut des lignes `Envoi Make échoué…` ou `Envoi Make refusé…` que vous voulez renvoyer.
+
 ## Technologies
 
 Google Apps Script (JavaScript), Google Sheets, Make, Zapier, Gmail.
