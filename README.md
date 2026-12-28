@@ -1,5 +1,11 @@
 # Automatisation du suivi des candidatures
 
+<p align="center">
+  <a href="https://github.com/ZakariaElAoufir/recruitment-intake"><img src="https://img.shields.io/badge/Skill_Claude_Code-recruitment--intake-D97757?style=for-the-badge&amp;logo=claude&amp;logoColor=white&amp;labelColor=1F1E1D" alt="Skill Claude Code : recruitment-intake"></a>
+  <br>
+  <sub>Un skill dédié à Claude installe, adapte et dépanne ce projet pour vous.</sub>
+</p>
+
 Un Google Sheet reçoit les candidatures envoyées par un formulaire Google Forms. Un script Google Apps Script les traite une à une : il vérifie chaque candidature, détecte les doublons, la qualifie selon l'expérience demandée pour le poste, puis transmet le résultat à **Make**, qui écrit au candidat dans sa langue. Les erreurs sont journalisées, et **Zapier** envoie une alerte pour chacune.
 
 ## Le flux
@@ -118,6 +124,10 @@ node --test
 | Un candidat pouvait glisser du HTML, comme un faux lien, dans un e-mail envoyé par le recruteur | Les textes saisis sont nettoyés avant l'envoi à Make |
 
 **Pour mettre à jour une installation existante** : remplacez les fichiers du script, puis videz le statut des lignes `Envoi Make échoué…` ou `Envoi Make refusé…` que vous voulez renvoyer.
+
+## Skill pour Claude
+
+Le skill [recruitment-intake](https://github.com/ZakariaElAoufir/recruitment-intake) permet à Claude Code de partir de ce projet pour créer un nouveau suivi de candidatures. Il adapte le code aux postes et aux règles demandés, lance les tests, guide les étapes dans Google et Make, et aide au dépannage. Il ajoute la création automatique des onglets et du formulaire, et une alerte par e-mail sans Zapier.
 
 ## Technologies
 
